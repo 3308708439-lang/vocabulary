@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจท่องศัพท์ จีน-อังกฤษ</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Arial,'Noto Sans Thai',sans-serif;background:#f7f8fb;color:#1f2937}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e5e7eb;padding:12px}
+h1{margin:0 0 8px;font-size:24px}.controls{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
+label{font-size:13px;color:#6b7280;display:block;margin-bottom:3px} input,select,button,textarea{font:inherit;border:1px solid #d1d5db;border-radius:10px;padding:9px;background:#fff}
+button{cursor:pointer;font-weight:700}.primary{background:#111827;color:white}.wrap{padding:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.stat{background:white;border:1px solid #e5e7eb;border-radius:14px;padding:10px}.stat b{font-size:24px}.hint{color:#6b7280;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(11,1fr);gap:7px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px;min-height:112px}.no{font-size:13px;color:#6b7280}.name{font-size:22px;font-weight:800;line-height:1.15;margin:2px 0 7px;word-break:break-word}.row{display:flex;gap:5px}.tick{flex:1;padding:8px 3px;border-radius:10px;font-size:15px}.tick.on.cn{background:#fee2e2;border-color:#fca5a5;color:#991b1b}.tick.on.en{background:#dbeafe;border-color:#93c5fd;color:#1e40af}.total{font-size:13px;margin-top:7px;line-height:1.35}
+.panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin-top:12px}.btns{display:flex;gap:8px;flex-wrap:wrap}.good{background:#ecfdf5;color:#166534}.blue{background:#eff6ff;color:#1d4ed8}.red{background:#fef2f2;color:#b91c1c}
+.summary{width:100%;border-collapse:collapse}.summary th,.summary td{border:1px solid #e5e7eb;padding:7px;text-align:center}.summary th{background:#f3f4f6}textarea{width:100%;min-height:70px}
+@media(max-width:1200px){.grid{grid-template-columns:repeat(6,1fr)}.controls{grid-template-columns:repeat(3,1fr)}} @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.controls,.stats{grid-template-columns:repeat(2,1fr)}.name{font-size:24px}}
+</style>
+</head>
+<body>
+<header><h1>ตรวจท่องศัพท์ จีน 5 คำ + อังกฤษ 5 คำ</h1><div class="controls">
+<div><label>วันที่ตรวจ</label><select id="dateSelect"></select></div><div><label>จีน/ครั้ง</label><input id="cnWords" type="number" min="0" value="5"></div><div><label>อังกฤษ/ครั้ง</label><input id="enWords" type="number" min="0" value="5"></div><div><label>เป้าหมายจีน</label><input id="cnTarget" type="number" min="0" value="335"></div><div><label>เป้าหมายอังกฤษ</label><input id="enTarget" type="number" min="0" value="500"></div><button class="primary" onclick="saveSettings()">บันทึกค่า</button>
+</div></header>
+<div class="wrap">
+<div class="stats"><div class="stat"><div class="hint">วันเรียน</div><b id="dayCount">0</b> วัน</div><div class="stat"><div class="hint">จีนวันนี้</div><b id="cnDone">0</b> คน</div><div class="stat"><div class="hint">อังกฤษวันนี้</div><b id="enDone">0</b> คน</div><div class="stat"><div class="hint">นักเรียน</div><b id="stuCount">43</b> คน</div></div>
+<div class="grid" id="studentGrid"></div>
+<div class="panel"><b>ดาวน์โหลด / จัดการข้อมูล</b><p class="hint">ข้อมูลบันทึกใน iPad/เครื่องนี้อัตโนมัติ</p><div class="btns"><button class="good" onclick="downloadCSV()">ดาวน์โหลด CSV</button><button class="blue" onclick="downloadJSON()">สำรอง JSON</button><button onclick="window.print()">พิมพ์/PDF</button><button class="red" onclick="resetAll()">ล้างข้อมูล</button></div></div>
+<div class="panel"><b>วันหยุดที่เว้น</b><p class="hint">แก้ไขได้ ใส่ YYYY-MM-DD บรรทัดละ 1 วัน</p><textarea id="holidayBox"></textarea><br><br><button onclick="saveHolidays()">บันทึกวันหยุด</button></div>
+<div class="panel"><b>สรุปรายบุคคล</b><div style="overflow:auto"><table class="summary" id="summaryTable"></table></div></div>
+</div>
+<script>
+const STUDENTS = [{"no": 1, "name": "กรรวี"}, {"no": 2, "name": "สุรพัส"}, {"no": 3, "name": "โชติกา"}, {"no": 4, "name": "ณฐ"}, {"no": 5, "name": "ปุณณดา"}, {"no": 6, "name": "ไปรยา"}, {"no": 7, "name": "ภวินท์"}, {"no": 8, "name": "ภัคพล"}, {"no": 9, "name": "ณัฐธยาน์"}, {"no": 10, "name": "เมฆา"}, {"no": 11, "name": "อธิชน์"}, {"no": 12, "name": "กันต์วีร์"}, {"no": 13, "name": "ฉัตรชัย"}, {"no": 14, "name": "ณัฐณิชา"}, {"no": 15, "name": "มันติตา"}, {"no": 16, "name": "กรกัลย์"}, {"no": 17, "name": "ริญญาภัทร"}, {"no": 18, "name": "ธรรมญา"}, {"no": 19, "name": "ธนิดรา"}, {"no": 20, "name": "คณิศร"}, {"no": 21, "name": "ภานุกร"}, {"no": 22, "name": "ธนพนธ์"}, {"no": 23, "name": "ปุณ"}, {"no": 24, "name": "นวพร"}, {"no": 25, "name": "ภคพงศ์"}, {"no": 26, "name": "ภูมิภากร"}, {"no": 27, "name": "ภาคิน"}, {"no": 28, "name": "สกลวัชนนท์"}, {"no": 29, "name": "ธนกฤต"}, {"no": 30, "name": "จรรยอมล"}, {"no": 31, "name": "เจตะสา"}, {"no": 32, "name": "กานต์ชนิต"}, {"no": 33, "name": "พงศกร"}, {"no": 34, "name": "รัศมีรุจา"}, {"no": 35, "name": "พิชญดา"}, {"no": 36, "name": "ณฐรี"}, {"no": 37, "name": "ชมพูนภท์"}, {"no": 38, "name": "ชานิกา"}, {"no": 39, "name": "ใบบัว"}, {"no": 40, "name": "กุณฑิกา"}, {"no": 41, "name": "กรรวี"}, {"no": 42, "name": "ธัญญ์รัตน์"}, {"no": 43, "name": "ฮี ฮัน"}];
+const START="2026-05-27", END="2026-09-18";
+const DEFAULT_HOLIDAYS=["2026-06-01", "2026-06-03", "2026-07-28", "2026-07-29", "2026-07-30", "2026-08-12"];
+const KEY="vocab_check_2026_simple_v4";
+let state=JSON.parse(localStorage.getItem(KEY)||"{}");
+if(!state.records) state.records={};
+if(!state.holidays) state.holidays=DEFAULT_HOLIDAYS;
+if(!state.settings) state.settings={cnWords:5,enWords:5,cnTarget:335,enTarget:500};
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function pad(n){return String(n).padStart(2,"0")}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function dateLabel(s){let d=new Date(s+"T00:00:00");return pad(d.getDate())+"/"+pad(d.getMonth()+1)}
+function workdays(){let a=[],hol=new Set(state.holidays),d=new Date(START+"T00:00:00"),e=new Date(END+"T00:00:00");while(d<=e){let day=d.getDay(),s=ymd(d);if(day!==0&&day!==6&&!hol.has(s))a.push(s);d.setDate(d.getDate()+1)}return a}
+function recKey(date,id,lang){return date+"|"+id+"|"+lang}
+function isOn(date,id,lang){return !!state.records[recKey(date,id,lang)]}
+function currentDate(){return document.getElementById("dateSelect").value}
+function init(){document.getElementById("cnWords").value=state.settings.cnWords;document.getElementById("enWords").value=state.settings.enWords;document.getElementById("cnTarget").value=state.settings.cnTarget;document.getElementById("enTarget").value=state.settings.enTarget;document.getElementById("holidayBox").value=state.holidays.join("\n");renderDates();renderAll()}
+function renderDates(){let sel=document.getElementById("dateSelect"),days=workdays();sel.innerHTML=days.map(d=>`<option value="${d}">${dateLabel(d)}</option>`).join("");let today=ymd(new Date());sel.value=days.includes(today)?today:days[0];sel.onchange=renderAll;document.getElementById("dayCount").textContent=days.length;document.getElementById("stuCount").textContent=STUDENTS.length}
+function toggle(id,lang){let k=recKey(currentDate(),id,lang);state.records[k]=!state.records[k];if(!state.records[k])delete state.records[k];save();renderAll()}
+function totals(id){let cn=0,en=0;for(const d of workdays()){if(isOn(d,id,"cn"))cn+=Number(state.settings.cnWords||0);if(isOn(d,id,"en"))en+=Number(state.settings.enWords||0)}return{cn,en}}
+function renderAll(){let date=currentDate(),cnDone=0,enDone=0;document.getElementById("studentGrid").innerHTML=STUDENTS.map(s=>{let cn=isOn(date,s.no,"cn"),en=isOn(date,s.no,"en"),t=totals(s.no);if(cn)cnDone++;if(en)enDone++;return `<div class="card"><div class="no">เลขที่ ${s.no}</div><div class="name">${s.name}</div><div class="row"><button class="tick cn ${cn?'on':''}" onclick="toggle(${s.no},'cn')">จีน ✓</button><button class="tick en ${en?'on':''}" onclick="toggle(${s.no},'en')">อังกฤษ ✓</button></div><div class="total">จีน ${t.cn}/${state.settings.cnTarget}<br>อังกฤษ ${t.en}/${state.settings.enTarget}</div></div>`}).join("");document.getElementById("cnDone").textContent=cnDone;document.getElementById("enDone").textContent=enDone;renderSummary()}
+function renderSummary(){let tb=document.getElementById("summaryTable");tb.innerHTML=`<tr><th>เลขที่</th><th>ชื่อ</th><th>จีน</th><th>%จีน</th><th>อังกฤษ</th><th>%อังกฤษ</th><th>รวม</th></tr>`+STUDENTS.map(s=>{let t=totals(s.no),cp=state.settings.cnTarget?Math.min(100,Math.round(t.cn/state.settings.cnTarget*100)):0,ep=state.settings.enTarget?Math.min(100,Math.round(t.en/state.settings.enTarget*100)):0;return `<tr><td>${s.no}</td><td style="text-align:left;font-size:18px;font-weight:700">${s.name}</td><td>${t.cn}</td><td>${cp}%</td><td>${t.en}</td><td>${ep}%</td><td>${t.cn+t.en}</td></tr>`}).join("")}
+function saveSettings(){state.settings={cnWords:Number(document.getElementById("cnWords").value||0),enWords:Number(document.getElementById("enWords").value||0),cnTarget:Number(document.getElementById("cnTarget").value||0),enTarget:Number(document.getElementById("enTarget").value||0)};save();renderAll()}
+function saveHolidays(){state.holidays=document.getElementById("holidayBox").value.split(/\n|,| /).map(x=>x.trim()).filter(Boolean);save();renderDates();renderAll()}
+function rows(){let out=[["เลขที่","ชื่อ","จีนสะสม","อังกฤษสะสม","รวม","เป้าหมายจีน","เป้าหมายอังกฤษ"]];for(const s of STUDENTS){let t=totals(s.no);out.push([s.no,s.name,t.cn,t.en,t.cn+t.en,state.settings.cnTarget,state.settings.enTarget])}return out}
+function download(name,content,type){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+content],{type:type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function downloadCSV(){let csv=rows().map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");download("vocab-summary.csv",csv,"text/csv;charset=utf-8")}
+function downloadJSON(){download("vocab-backup.json",JSON.stringify(state,null,2),"application/json")}
+function resetAll(){if(confirm("ต้องการล้างข้อมูลทั้งหมดจริงไหม?")){localStorage.removeItem(KEY);location.reload()}}
+init();
+</script>
+</body></html>
